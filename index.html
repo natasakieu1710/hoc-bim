@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Học BIM 2級</title>
+<meta name="apple-mobile-web-app-title" content="Học BIM 2級">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;max-width:360px;margin:15vh auto;padding:0 20px}
+input,button{box-sizing:border-box;width:100%;font:inherit;min-height:52px;border-radius:14px;margin-top:10px}
+input{padding:0 14px;border:2px solid #888}button{border:0;background:#e8590c;color:#fff;font-weight:700}</style></head>
+<body><h1 style="font-size:22px">Học BIM 2級</h1><form id="f"><label for="p">Nhập mật khẩu để vào học</label>
+<input id="p" type="password" autocomplete="current-password" autocapitalize="off" required>
+<button>Vào học</button></form><p id="m" role="status"></p>
+<script>
+(()=>{
+const SALT='jy3eo9P3vWd1Xri+24E6Ew==';
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const m=document.getElementById('m');
+const get=async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw new Error('net');return new Uint8Array(await r.arrayBuffer())};
+async function open_(pass){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(SALT),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const dec=d=>crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(0,12)},key,d.subarray(12));
+  const page=new TextDecoder().decode(await dec(await get('app.bin')));
+  try{localStorage.setItem('bim2-pass',pass)}catch(e){}
+  const seen={};
+  window.openImg=f=>seen[f]||(seen[f]=get('i/'+f+'.bin').then(dec).then(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))));
+  document.open();document.write(page);document.close();
+}
+const go=(pass,typed)=>{m.textContent='Đang mở…';open_(pass).catch(e=>{m.textContent=e.message==='net'?'Không tải được, kiểm tra mạng rồi thử lại.':typed?'Mật khẩu không đúng.':''})};
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();go(document.getElementById('p').value.trim(),true)});
+let saved;try{saved=localStorage.getItem('bim2-pass')}catch(e){}
+if(saved)go(saved,false);
+})();
+</script></body></html>
